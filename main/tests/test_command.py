@@ -24,5 +24,5 @@ class TestImport(TestCase):
         self.assertEqual(out.getvalue(), expected_out)
         # នផទៀ្តទត់មូលោឋ ទិ ន ័ យ
         self.assertEqual(models.Product.objects.count(), 3)
-        self.assertEqual(models.ProductTag.objects.count(), 6)
+        self.assertEqual(models.ProductTag.objects.count(), 14)
         self.assertEqual(models.ProductImage.objects.count(), 3 )

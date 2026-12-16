@@ -82,7 +82,7 @@ class UserCreationForm(DjangoUserCreationForm):
             self.cleaned_data["email"],
         )
         send_mail(
-            "Welcome to BookTime",
+            "Welcome to PS STORE",
             "Welcome {}".format(self.cleaned_data["email"]),
             "site@booktime.domain",
             [self.cleaned_data["email"]],

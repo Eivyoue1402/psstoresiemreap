@@ -1,10 +1,13 @@
 import json
 import logging
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, login
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponseRedirect, JsonResponse
+from django.db.models import Case, IntegerField, Q, Value, When
+from django.http import HttpResponseBadRequest, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import exceptions, reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -18,6 +21,43 @@ from . import forms, models
 from .forms import ContactForm, UserCreationForm
 
 logger = logging.getLogger(__name__)
+
+STORE_CATEGORY_SLUGS = (
+    "plushies",
+    "accessories",
+    "keychains",
+    "stationery",
+    "gifts",
+    "blind-box",
+    "wallet",
+    "other-cute-items",
+)
+
+
+def get_store_categories():
+    category_order = Case(
+        *(
+            When(slug=slug, then=Value(position))
+            for position, slug in enumerate(STORE_CATEGORY_SLUGS)
+        ),
+        default=Value(len(STORE_CATEGORY_SLUGS)),
+        output_field=IntegerField(),
+    )
+    return models.ProductTag.objects.filter(active=True).order_by(
+        category_order, "id"
+    )
+
+
+def get_wishlist_product_ids(user, products):
+    if not user.is_authenticated:
+        return set()
+
+    product_ids = [product.pk for product in products]
+    return set(
+        models.WishlistItem.objects.filter(
+            user=user, product_id__in=product_ids
+        ).values_list("product_id", flat=True)
+    )
 
 
 def contact(request):
@@ -37,16 +77,34 @@ class ProductListView(ListView):
     template_name = "main/product_list.html"
     paginate_by = 4
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["tags"] = get_store_categories()
+        context["search_query"] = self.request.GET.get("q", "").strip()
+        context["wishlist_product_ids"] = get_wishlist_product_ids(
+            self.request.user, context["page_obj"].object_list
+        )
+        return context
+
     def get_queryset(self):
         tag = self.kwargs.get("tag", "all")
         self.tag = None
         if tag != "all":
-            self.tag = get_object_or_404(models.ProductTag, slug=tag)
+            self.tag = get_object_or_404(
+                models.ProductTag.objects.filter(active=True), slug=tag
+            )
         if self.tag:
             products = models.Product.objects.active().filter(tags=self.tag)
         else:
             products = models.Product.objects.active()
-        return products.prefetch_related("productimage_set").order_by("name")
+        query = self.request.GET.get("q", "").strip()
+        if query:
+            products = products.filter(
+                Q(name__icontains=query)
+                | Q(description__icontains=query)
+                | Q(tags__name__icontains=query)
+            ).distinct()
+        return products.prefetch_related("productimage_set", "tags").order_by("name")
 
 
 class ProductDetailView(DetailView):
@@ -59,10 +117,26 @@ class ProductDetailView(DetailView):
     def get_queryset(self):
         return models.Product.objects.active().prefetch_related("productimage_set")
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["wishlist_product_ids"] = get_wishlist_product_ids(
+            self.request.user, [context["product"]]
+        )
+        return context
+
 
 class SignupView(FormView):
     template_name = "signup.html"
     form_class = UserCreationForm
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["next_url"] = (
+            self.request.POST.get("next")
+            or self.request.GET.get("next")
+            or "/"
+        )
+        return context
 
     def get_success_url(self):
         next_url = self.request.POST.get("next", "/")
@@ -90,11 +164,18 @@ class SignupView(FormView):
         return HttpResponseRedirect(self.get_success_url())
 
     def form_invalid(self, form):
-        for field_name, errors in form.errors.items():
-            label = form.fields[field_name].label if field_name in form.fields else ""
-            for error in errors:
-                messages.error(self.request, f"{label}: {error}" if label else error)
-        return HttpResponseRedirect(self.get_success_url())
+        next_url = self.request.POST.get("next", "")
+        if "#" in next_url and url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={self.request.get_host()},
+            require_https=self.request.is_secure(),
+        ):
+            for field_name, errors in form.errors.items():
+                label = form.fields[field_name].label if field_name in form.fields else ""
+                for error in errors:
+                    messages.error(self.request, f"{label}: {error}" if label else error)
+            return HttpResponseRedirect(next_url)
+        return self.render_to_response(self.get_context_data(form=form))
 class AddressListView(LoginRequiredMixin, ListView):
     model = models.Address
     template_name = "address_list.html"
@@ -107,6 +188,14 @@ class AddressCreateView(LoginRequiredMixin, CreateView):
     model = models.Address
     template_name = "address_form.html"
     form_class = forms.AddressForm
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["next_url"] = (
+            self.request.GET.get("next")
+            or self.request.POST.get("next", "")
+        )
+        return context
 
     def get_success_url(self):
         next_url = self.request.GET.get("next") or self.request.POST.get("next")
@@ -145,29 +234,52 @@ class AddressDeleteView(LoginRequiredMixin, DeleteView):
         return self.model.objects.filter(user=self.request.user)
 
 
-def add_to_basket(request):
-    product_id = request.POST.get("product_id") or request.GET.get("product_id")
-    quantity = 1
+def _parse_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
-    if not product_id and request.body:
+
+def add_to_basket(request):
+    is_ajax = (
+        request.headers.get("x-requested-with") == "XMLHttpRequest"
+        or "application/json" in request.headers.get("accept", "")
+        or request.content_type == "application/json"
+    )
+
+    product_id = None
+    quantity = 1
+    if request.content_type == "application/json":
         try:
-            body_data = json.loads(request.body)
-            product_id = body_data.get("product_id")
-            quantity = int(body_data.get("quantity", 1))
-        except Exception:
-            quantity = 1
-    else:
-        try:
-            quantity = int(request.POST.get("quantity") or request.GET.get("quantity") or 1)
+            body_data = json.loads(request.body or "{}")
+            if isinstance(body_data, dict):
+                product_id = body_data.get("product_id")
+                parsed_qty = _parse_int(body_data.get("quantity", 1))
+                quantity = parsed_qty if parsed_qty is not None else 1
         except (ValueError, TypeError):
-            quantity = 1
+            pass
+    else:
+        product_id = request.POST.get("product_id") or request.GET.get("product_id")
+        parsed_qty = _parse_int(
+            request.POST.get("quantity") or request.GET.get("quantity") or 1
+        )
+        quantity = parsed_qty if parsed_qty is not None else 1
 
     if quantity < 1:
         quantity = 1
 
+    product_pk = _parse_int(product_id)
+    if product_pk is None or product_pk < 1:
+        if is_ajax:
+            return JsonResponse(
+                {"status": "error", "message": "Invalid product_id"}, status=400
+            )
+        return HttpResponseBadRequest("Invalid product_id")
+
     product = get_object_or_404(
         models.Product.objects.active().filter(in_stock=True),
-        pk=product_id,
+        pk=product_pk,
     )
     basket = request.basket
 
@@ -185,12 +297,6 @@ def add_to_basket(request):
     else:
         basketline.quantity += quantity
     basketline.save()
-
-    is_ajax = (
-        request.headers.get("x-requested-with") == "XMLHttpRequest"
-        or "application/json" in request.headers.get("accept", "")
-        or request.content_type == "application/json"
-    )
 
     if is_ajax:
         return JsonResponse({
@@ -216,17 +322,67 @@ def add_to_basket(request):
 
 
 @require_POST
+def toggle_wishlist(request, slug):
+    next_url = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = reverse("home")
+
+    if not request.user.is_authenticated:
+        login_url = f"{reverse('login')}?{urlencode({'next': next_url})}"
+        return redirect(login_url)
+
+    product = get_object_or_404(models.Product.objects.active(), slug=slug)
+    item, created = models.WishlistItem.objects.get_or_create(
+        user=request.user, product=product
+    )
+    if created:
+        messages.success(request, f"{product.name} was added to your wishlist.")
+    else:
+        item.delete()
+        messages.info(request, f"{product.name} was removed from your wishlist.")
+
+    return redirect(next_url)
+
+
+@login_required
+def wishlist(request):
+    wishlist_products = (
+        models.Product.objects.active()
+        .filter(wishlist_entries__user=request.user)
+        .prefetch_related("productimage_set", "tags")
+        .order_by("-wishlist_entries__date_added")
+    )
+    return render(
+        request,
+        "main/wishlist.html",
+        {
+            "wishlist_products": wishlist_products,
+            "wishlist_product_ids": get_wishlist_product_ids(
+                request.user, wishlist_products
+            ),
+        },
+    )
+
+
+@require_POST
 def update_basket_line(request):
     basket = request.basket
     if not basket:
         return JsonResponse({"status": "error", "message": "No active cart found"}, status=400)
 
-    data = request.POST
-    if not data and request.body:
+    if request.content_type == "application/json":
         try:
-            data = json.loads(request.body)
-        except Exception:
+            data = json.loads(request.body or "{}")
+            if not isinstance(data, dict):
+                data = {}
+        except (ValueError, TypeError):
             data = {}
+    else:
+        data = request.POST
 
     line_id = data.get("line_id")
     product_id = data.get("product_id")
@@ -234,10 +390,16 @@ def update_basket_line(request):
     quantity = data.get("quantity")
 
     basketline = None
-    if line_id:
-        basketline = models.BasketLine.objects.filter(basket=basket, pk=line_id).first()
-    elif product_id:
-        basketline = models.BasketLine.objects.filter(basket=basket, product_id=product_id).first()
+    if line_id is not None and line_id != "":
+        line_pk = _parse_int(line_id)
+        if line_pk is None:
+            return JsonResponse({"status": "error", "message": "Invalid line_id"}, status=400)
+        basketline = models.BasketLine.objects.filter(basket=basket, pk=line_pk).first()
+    elif product_id is not None and product_id != "":
+        product_pk = _parse_int(product_id)
+        if product_pk is None:
+            return JsonResponse({"status": "error", "message": "Invalid product_id"}, status=400)
+        basketline = models.BasketLine.objects.filter(basket=basket, product_id=product_pk).first()
 
     if not basketline:
         return JsonResponse({"status": "error", "message": "Item not found in cart"}, status=404)
@@ -257,16 +419,15 @@ def update_basket_line(request):
             basketline.delete()
             deleted = True
     elif quantity is not None:
-        try:
-            q = int(quantity)
-            if q <= 0:
-                basketline.delete()
-                deleted = True
-            else:
-                basketline.quantity = q
-                basketline.save()
-        except ValueError:
+        q = _parse_int(quantity)
+        if q is None:
             return JsonResponse({"status": "error", "message": "Invalid quantity"}, status=400)
+        if q <= 0:
+            basketline.delete()
+            deleted = True
+        else:
+            basketline.quantity = q
+            basketline.save()
     else:
         return JsonResponse({"status": "error", "message": "No valid action or quantity"}, status=400)
 
@@ -342,67 +503,21 @@ class OrderDoneView(LoginRequiredMixin, TemplateView):
                 pass
         return context
 
-def create_order(basket, billing_address, shipping_address):
-    """Create an order from a basket and mark the basket as submitted."""
-    if not basket.user:
-        raise ValueError("Cannot create order without a user")
-    if basket.basketline_set.count() == 0:
-        raise ValueError("Cannot create an order from an empty basket")
-
-    order_data = {
-        "user": basket.user,
-        "billing_name": billing_address.name,
-        "billing_address1": billing_address.address1,
-        "billing_address2": billing_address.address2,
-        "billing_zip_code": billing_address.zip_code,
-        "billing_city": billing_address.city,
-        "billing_country": billing_address.country,
-        "shipping_name": shipping_address.name,
-        "shipping_address1": shipping_address.address1,
-        "shipping_address2": shipping_address.address2,
-        "shipping_zip_code": shipping_address.zip_code,
-        "shipping_city": shipping_address.city,
-        "shipping_country": shipping_address.country,
-    }
-
-    logger.info(
-        "Creating order for basket_id=%d, shipping_address_id=%d, "
-        "billing_address_id=%d",
-        basket.id,
-        shipping_address.id,
-        billing_address.id,
-    )
-
-    order = models.Order.objects.create(**order_data)
-    lines_count = 0
-    for line in basket.basketline_set.all():
-        if line.quantity < 1:
-            continue
-        for _ in range(line.quantity):
-            models.OrderLine.objects.create(order=order, product=line.product)
-            lines_count += 1
-
-    logger.info(
-        "Created order with id=%d and lines_count=%d",
-        order.id,
-        lines_count,
-    )
-    basket.status = models.Basket.SUBMITTED
-    basket.save(update_fields=["status"])
-    return order
-
 
 class HomeView(TemplateView):
     template_name = "home.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["featured_products"] = (
+        context["featured_products"] = list(
             models.Product.objects.active()
-            .prefetch_related("productimage_set")
-            .order_by("-date_updated")[:8]
+            .prefetch_related("productimage_set", "tags")
+            .order_by("-date_updated")[:12]
         )
-        context["tags"] = models.ProductTag.objects.filter(active=True)
+        context["tags"] = get_store_categories()
+        context["wishlist_product_ids"] = get_wishlist_product_ids(
+            self.request.user, context["featured_products"]
+        )
         return context
 
             

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}3legant. | Sign In{% endblock %}
+{% block title %}PS STORE | Sign In{% endblock %}
 
 {% block content %}
 <div class="container-fluid p-0">
@@ -9,15 +9,17 @@
         <!-- Left Side: Brand Visual -->
         <div class="col-lg-6 d-none d-lg-flex auth-banner-side">
             <div>
-                <a href="/" class="brand-font fs-3 text-dark text-decoration-none fw-bold">3legant<span class="text-secondary">.</span></a>
+                <a href="/" class="auth-brand" aria-label="PS STORE home">
+                    <img class="auth-brand-logo" src="{% static 'images/ps-store-logo.png' %}" alt="PS STORE">
+                </a>
             </div>
             <div class="my-auto text-center py-5">
                 <i class="bi bi-shop-window display-1 text-dark opacity-50 mb-4 d-block"></i>
                 <h2 class="display-6 fw-bold">Welcome back.</h2>
-                <p class="text-secondary max-w-sm mx-auto">Access your account, track active orders, and explore personalized book recommendations.</p>
+                <p class="text-secondary max-w-sm mx-auto">Sign in to shop cute accessories, gifts, and little everyday favorites.</p>
             </div>
             <div class="small text-muted">
-                &copy; 2026 3legant Inc. All rights reserved.
+                &copy; 2026 PS STORE. All rights reserved.
             </div>
         </div>
 
@@ -26,7 +28,7 @@
             <div class="auth-form-card">
                 <h1 class="h2 fw-bold mb-2">Sign In</h1>
                 <p class="text-secondary mb-4">
-                    Don't have an account yet? <a href="{% url 'signup' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}" class="fw-semibold text-dark text-decoration-underline">Sign up</a>
+                    Don't have an account yet? <a href="{% url 'signup' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="fw-semibold text-dark text-decoration-underline">Sign up</a>
                 </p>
 
                 {% if form.non_field_errors %}

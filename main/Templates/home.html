@@ -1,238 +1,260 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}3legant. | Home{% endblock %}
+{% block title %}PS STORE | Home{% endblock %}
 
 {% block content %}
-<div class="container">
-    <!-- Hero Banner -->
-    <section class="hero-banner">
-        <div class="row align-items-center">
-            <div class="col-lg-7">
-                <span class="badge bg-white text-dark px-3 py-2 rounded-pill fw-semibold mb-3 shadow-sm">
-                    ✨ New Collection 2026
-                </span>
-                <h1 class="hero-title">
-                    Simply Better <br><span>Living.</span>
-                </h1>
-                <p class="hero-desc">
-                    Discover handcrafted essentials and design-forward collections built to bring elegance and comfort to your everyday space.
-                </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a href="{% url 'products-all' %}" class="btn-primary-3legant px-4 py-3">
-                        Shopping Now <i class="bi bi-arrow-right"></i>
-                    </a>
-                    <a href="{% url 'aboutUs' %}" class="btn-outline-3legant px-4 py-3">
-                        Learn More
-                    </a>
-                </div>
-            </div>
-            <div class="col-lg-5 d-none d-lg-block text-center">
-                <div class="p-4 bg-white rounded-4 shadow-sm d-inline-block">
-                    <i class="bi bi-box-seam display-1 text-dark opacity-75"></i>
-                    <h5 class="mt-3 mb-1">Curated Quality</h5>
-                    <p class="text-muted small mb-0">Delivered directly to your doorstep</p>
-                </div>
-            </div>
-        </div>
-    </section>
+<div class="nectar-storefront">
+    <!-- 1. Graph-Paper Editorial Hero Section -->
+    <section class="hero-graph-section">
+        <div class="container">
+            <div class="hero-banner nectar-hero mx-auto">
+                <div class="row align-items-center gy-4">
+                    <div class="col-lg-8 mx-auto text-center">
+                        <span class="nectar-eyebrow">
+                            CATCH CUTE FINDS EVERY DAY
+                        </span>
+                        <h1 class="hero-title">
+                            Cute finds for<br><span>sweet moments.</span>
+                        </h1>
+                        <p class="hero-desc mx-auto">
+                            Discover adorable accessories, lovable plushies, and thoughtful little gifts curated to brighten every day.
+                        </p>
 
-    <!-- Category Highlights -->
-    <section class="my-5">
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="category-card">
-                    <div>
-                        <h3>Featured Editions</h3>
-                        <p class="text-secondary small">Curated highlights and reader favorites</p>
-                    </div>
-                    <div class="mt-4">
-                        <a href="{% url 'products-all' %}" class="btn-link-arrow">
-                            Shop Now <i class="bi bi-arrow-right"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="category-card">
-                    <div>
-                        <h3>Best Sellers</h3>
-                        <p class="text-secondary small">Trending top picks loved by customers</p>
-                    </div>
-                    <div class="mt-4">
-                        <a href="{% url 'products-all' %}" class="btn-link-arrow">
-                            Explore All <i class="bi bi-arrow-right"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="category-card">
-                    <div>
-                        <h3>New Arrivals</h3>
-                        <p class="text-secondary small">Freshly added titles and seasonal arrivals</p>
-                    </div>
-                    <div class="mt-4">
-                        <a href="{% url 'products-all' %}" class="btn-link-arrow">
-                            Discover <i class="bi bi-arrow-right"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- New Arrivals / Products Section -->
-    <section class="my-5">
-        <div class="d-flex justify-content-between align-items-end mb-4">
-            <div>
-                <h2 class="mb-1">New Arrivals</h2>
-                <p class="text-secondary mb-0">Check out our latest and most popular items</p>
-            </div>
-            <div>
-                <a href="{% url 'products-all' %}" class="btn-link-arrow">
-                    More Products <i class="bi bi-arrow-right"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="row g-4">
-            {% for product in featured_products %}
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="product-card">
-                    <div class="product-image-wrapper">
-                        <span class="badge-tag">NEW</span>
-                        {% with img=product.productimage_set.first %}
-                            {% if img and img.thumbnail %}
-                                <img src="{{ img.thumbnail.url }}" alt="{{ product.name }}">
-                            {% elif img and img.image %}
-                                <img src="{{ img.image.url }}" alt="{{ product.name }}">
-                            {% else %}
-                                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light text-muted">
-                                    <i class="bi bi-book display-4 opacity-50"></i>
+                        <!-- Hand-drawn curved arrow + Crisp Bordered Feature Card -->
+                        <div class="nectar-hero-callout mx-auto">
+                            <svg class="nectar-doodle-arrow d-none d-sm-block" viewBox="0 0 80 54" fill="none" aria-hidden="true">
+                                <path d="M8 6C24 4 38 14 42 30C44 38 40 46 32 45C25 44 26 35 34 33C46 30 60 36 72 44" stroke="#5D0E26" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M64 46L74 45L70 35" stroke="#5D0E26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <div class="nectar-hero-card">
+                                <div class="nectar-hero-card-kicker">TODAY AT PS STORE · OPEN 24/7 ONLINE</div>
+                                <div class="nectar-hero-card-title">Plushies, Keychains &amp; Giftable Finds</div>
+                                <div class="d-flex flex-wrap justify-content-center gap-3 mt-3">
+                                    <a href="{% url 'products-all' %}" class="btn-primary-3legant px-4 py-2">
+                                        SHOP ALL GIFTS <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                    </a>
+                                    <a href="#categories" class="btn-outline-3legant px-4 py-2">
+                                        BROWSE CATEGORIES <i class="bi bi-grid" aria-hidden="true"></i>
+                                    </a>
                                 </div>
-                            {% endif %}
-                        {% endwith %}
-
-                        {% if product.in_stock %}
-                        <form method="post" action="{% url 'add_to_basket' %}" class="product-quick-add">
-                            {% csrf_token %}
-                            <input type="hidden" name="product_id" value="{{ product.id }}">
-                            <button type="submit" class="btn-primary-3legant w-100 py-2 small shadow-sm">
-                                <i class="bi bi-cart-plus me-1"></i> Add to Cart
-                            </button>
-                        </form>
-                        {% endif %}
-                    </div>
-
-                    <div class="product-content">
-                        <div class="product-rating">
-                            <i class="bi bi-star-fill"></i>
-                            <i class="bi bi-star-fill"></i>
-                            <i class="bi bi-star-fill"></i>
-                            <i class="bi bi-star-fill"></i>
-                            <i class="bi bi-star-fill"></i>
+                            </div>
                         </div>
-                        <h3 class="product-title">
-                            <a href="{% url 'product' product.slug %}">{{ product.name }}</a>
-                        </h3>
-                        <div class="d-flex justify-content-between align-items-center mt-2">
+
+                        <div class="holiday-hero-note justify-content-center">
+                            <span><i class="bi bi-gift" aria-hidden="true"></i> Gifts for little moments</span>
+                            <span><i class="bi bi-stars" aria-hidden="true"></i> Curated cute collections</span>
+                            <span><i class="bi bi-bag-heart" aria-hidden="true"></i> Easy basket checkout</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Deep Burgundy Section + Spiral-Bound Notebook Categories -->
+    <section class="burgundy-notebook-section" id="categories">
+        <div class="container">
+            <div class="notebook-card">
+                <!-- Spiral-bound punched holes -->
+                <div class="notebook-spiral" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+
+                <div class="notebook-header text-center">
+                    <span class="nectar-eyebrow">EXPLORE OUR COLLECTIONS</span>
+                    <h2 class="notebook-title">Shop by Category</h2>
+                </div>
+
+                <div class="notebook-grid">
+                    {% for tag in tags %}
+                    <a href="{% url 'products' tag.slug %}" class="notebook-day-cell category-card-link text-decoration-none {% if forloop.first %}is-circled{% endif %}" data-category="{{ tag.slug }}">
+                        <div class="notebook-cell-head">
+                            <span>{{ tag.name|upper }}</span>
+                        </div>
+                        <div class="notebook-cell-body">
+                            <span class="category-card-icon {% if forloop.first %}doodle-circle-icon{% endif %}">
+                                {% if tag.slug == "plushies" %}<i class="bi bi-heart-fill" aria-hidden="true"></i>
+                                {% elif tag.slug == "accessories" %}<i class="bi bi-stars" aria-hidden="true"></i>
+                                {% elif tag.slug == "keychains" %}<i class="bi bi-key-fill" aria-hidden="true"></i>
+                                {% elif tag.slug == "stationery" %}<i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                                {% elif tag.slug == "gifts" %}<i class="bi bi-gift-fill" aria-hidden="true"></i>
+                                {% elif tag.slug == "blind-box" %}<i class="bi bi-box-seam-fill" aria-hidden="true"></i>
+                                {% elif tag.slug == "wallet" %}<i class="bi bi-wallet2" aria-hidden="true"></i>
+                                {% else %}<i class="bi bi-stars" aria-hidden="true"></i>{% endif %}
+                            </span>
+                            <h3>{{ tag.name }}</h3>
+                            <p class="small mb-2">{{ tag.description|default:"Browse this collection."|truncatewords:7 }}</p>
+                            <span class="notebook-cell-cta">Explore <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                    {% empty %}
+                    <div class="category-empty-state w-100">
+                        <p class="mb-2">Product categories are being prepared.</p>
+                        <a href="{% url 'products-all' %}" class="btn-link-arrow">Browse all products <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="text-center mt-4">
+                    <a href="{% url 'products-all' %}" class="btn-primary-3legant px-4 py-2">
+                        SHOP ALL FINDS <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 3. Periwinkle Strip Bar (inside Burgundy Frame, just like the sample) -->
+            <div class="periwinkle-strip mt-4">
+                <span class="periwinkle-strip-text">PSST! CREATE AN ACCOUNT FOR FASTER CHECKOUT &amp; SAVED ADDRESSES!</span>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'signup' %}" class="btn-primary-3legant btn-sm px-3 py-2">SIGN UP</a>
+                    <a href="{% url 'products-all' %}" class="btn-outline-3legant btn-sm px-3 py-2 bg-white">BROWSE SHOP</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Checkered Divider #1 -->
+    <div class="checkerboard-divider" aria-hidden="true"></div>
+
+    <!-- 5. Warm Cream Product Showcase Section -->
+    <section class="cream-showcase-section" id="holiday-favourites">
+        <div class="container">
+            <div class="text-center mb-5">
+                <span class="nectar-eyebrow">CAN'T DECIDE WHAT TO PICK?</span>
+                <h2 class="display-5 fw-semibold mt-1 mb-2">We'll Bring the Sweetness to You</h2>
+                <p class="text-secondary mx-auto mb-0" style="max-width: 520px;">
+                    Order online and we'll pack your favourite plushies, charms, and stationery with care.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                {% for product in featured_products %}
+                <div class="col-6 col-md-4 col-lg-3 nectar-product-col">
+                    <div class="product-card nectar-product-card">
+                        <div class="product-image-wrapper">
+                            <span class="badge-tag {% if not product.in_stock %}is-sold-out{% endif %}">
+                                {% if product.in_stock %}IN STOCK{% else %}SOLD OUT{% endif %}
+                            </span>
+                            <div class="product-wishlist">
+                                {% include "main/_wishlist_button.html" %}
+                            </div>
+                            <a href="{% url 'product' product.slug %}" class="product-image-link" aria-label="View {{ product.name }}">
+                            {% with img=product.productimage_set.first %}
+                                {% if img and img.thumbnail %}
+                                    <img src="{{ img.thumbnail.url }}" alt="{{ product.name }}">
+                                {% elif img and img.image %}
+                                    <img src="{{ img.image.url }}" alt="{{ product.name }}">
+                                {% else %}
+                                    <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center text-muted">
+                                        <i class="bi bi-gift display-4 opacity-50"></i>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                            </a>
+
+                            {% if product.in_stock %}
+                            <form method="post" action="{% url 'add_to_basket' %}" class="product-quick-add">
+                                {% csrf_token %}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <button type="submit" class="btn-primary-3legant w-100 py-2 small shadow-sm">
+                                    <i class="bi bi-cart-plus me-1"></i> Add to Cart
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+
+                        <div class="product-content text-center">
+                            <h3 class="product-title">
+                                <a href="{% url 'product' product.slug %}">{{ product.name }}</a>
+                            </h3>
+                            <p class="nectar-product-blurb">
+                                {{ product.description|default:"A sweet little everyday treasure from PS STORE."|truncatewords:9 }}
+                            </p>
                             <div class="product-price">${{ product.price }}</div>
-                            {% if not product.in_stock %}
-                                <span class="badge bg-danger-subtle text-danger small">Out of stock</span>
-                            {% endif %}
                         </div>
                     </div>
                 </div>
+                {% empty %}
+                <div class="col-12 py-5 text-center text-muted">
+                    <i class="bi bi-inbox fs-1 mb-2"></i>
+                    <p>No products available yet. Check back soon!</p>
+                </div>
+                {% endfor %}
             </div>
-            {% empty %}
-            <div class="col-12 py-5 text-center text-muted">
-                <i class="bi bi-inbox fs-1 mb-2"></i>
-                <p>No products available yet. Check back soon!</p>
-            </div>
-            {% endfor %}
-        </div>
-    </section>
 
-    <!-- Value Propositions Section -->
-    <section class="features-section">
-        <div class="row g-4">
-            <div class="col-sm-6 col-lg-3">
-                <div class="feature-box">
-                    <div class="feature-icon"><i class="bi bi-truck"></i></div>
-                    <h4>Free Shipping</h4>
-                    <p>Order over $50 and receive complimentary fast shipping</p>
-                </div>
-            </div>
-            <div class="col-sm-6 col-lg-3">
-                <div class="feature-box">
-                    <div class="feature-icon"><i class="bi bi-currency-dollar"></i></div>
-                    <h4>Money-back</h4>
-                    <p>30 days guarantee for completely worry-free shopping</p>
-                </div>
-            </div>
-            <div class="col-sm-6 col-lg-3">
-                <div class="feature-box">
-                    <div class="feature-icon"><i class="bi bi-shield-lock"></i></div>
-                    <h4>Secure Payments</h4>
-                    <p>Secured by industry-standard encrypted payment gateways</p>
-                </div>
-            </div>
-            <div class="col-sm-6 col-lg-3">
-                <div class="feature-box">
-                    <div class="feature-icon"><i class="bi bi-headset"></i></div>
-                    <h4>24/7 Support</h4>
-                    <p>Phone and email dedicated customer support around the clock</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Promotional Banner Strip -->
-    <section class="promo-strip p-5 my-5">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-6">
-                <span class="text-uppercase fw-bold text-primary small">Sale Up to 35% Off</span>
-                <h2 class="display-6 fw-bold my-2">HUNDREDS of <br>New lower prices!</h2>
-                <p class="text-secondary mb-4">It’s more affordable than ever to give every room in your home a stylish makeover.</p>
-                <a href="{% url 'products-all' %}" class="btn-link-arrow">
-                    Shop Deals <i class="bi bi-arrow-right"></i>
+            <div class="text-center mt-5">
+                <a href="{% url 'products-all' %}" class="btn-primary-3legant px-4 py-3">
+                    EXPLORE ALL PRODUCTS <i class="bi bi-arrow-right" aria-hidden="true"></i>
                 </a>
             </div>
-            <div class="col-lg-6 text-center text-lg-end">
-                <div class="d-inline-flex gap-3 text-center">
-                    <div class="p-3 bg-white rounded-3 shadow-sm" style="min-width: 70px;">
-                        <span class="h3 fw-bold d-block mb-0">02</span>
-                        <small class="text-muted">Days</small>
-                    </div>
-                    <div class="p-3 bg-white rounded-3 shadow-sm" style="min-width: 70px;">
-                        <span class="h3 fw-bold d-block mb-0">12</span>
-                        <small class="text-muted">Hours</small>
-                    </div>
-                    <div class="p-3 bg-white rounded-3 shadow-sm" style="min-width: 70px;">
-                        <span class="h3 fw-bold d-block mb-0">45</span>
-                        <small class="text-muted">Mins</small>
-                    </div>
-                    <div class="p-3 bg-white rounded-3 shadow-sm" style="min-width: 70px;">
-                        <span class="h3 fw-bold d-block mb-0">08</span>
-                        <small class="text-muted">Secs</small>
-                    </div>
-                </div>
-            </div>
         </div>
     </section>
 
-    <!-- Newsletter Card -->
-    <section class="newsletter-card">
-        <h2 class="mb-2">Join Our Newsletter</h2>
-        <p class="text-secondary">Sign up for deals, new products and promotions</p>
-        <div class="newsletter-form">
-            <i class="bi bi-envelope fs-5 text-secondary me-2"></i>
-            <input type="email" class="newsletter-input" placeholder="Enter your email" aria-label="Email address">
-            <button class="btn btn-link text-dark p-0 fw-semibold text-decoration-none" type="button">Signup</button>
-        </div>
-    </section>
+    <!-- 6. Editorial Value Propositions -->
+    <div class="container">
+        <section class="features-section">
+            <div class="row g-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="feature-box">
+                        <div class="feature-icon"><i class="bi bi-stars"></i></div>
+                        <h4>Cute finds</h4>
+                        <p>Browse accessories and little everyday favorites.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="feature-box">
+                        <div class="feature-icon"><i class="bi bi-gift"></i></div>
+                        <h4>Gift ideas</h4>
+                        <p>Discover something sweet for someone special.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="feature-box">
+                        <div class="feature-icon"><i class="bi bi-bag-heart"></i></div>
+                        <h4>Easy shopping</h4>
+                        <p>Find an item you love and add it to your basket.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="feature-box">
+                        <div class="feature-icon"><i class="bi bi-chat-heart"></i></div>
+                        <h4>Here to help</h4>
+                        <p>Have a question? Get in touch through our contact page.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. Promotional Strip & Community Box -->
+        <section class="promo-strip holiday-promo p-4 p-md-5 my-5">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <span class="nectar-eyebrow">SHARE A LITTLE HAPPINESS</span>
+                    <h2 class="display-6 fw-bold my-2">Make their season a little brighter.</h2>
+                    <p class="mb-4">Find something sweet for the people who make your days special.</p>
+                    <a href="{% url 'products-all' %}" class="btn-primary-3legant px-4 py-2">
+                        SHOP GIFT IDEAS <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+                <div class="col-lg-5 text-center text-lg-end">
+                    <div class="holiday-promo-art" aria-hidden="true">
+                        <i class="bi bi-gift-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="newsletter-card holiday-community">
+            <span class="nectar-eyebrow">A LITTLE NOTE FROM PS STORE</span>
+            <h2 class="mt-2 mb-2">Join our community</h2>
+            <p class="text-secondary mb-4">Create an account to keep your delivery details ready for your next little treat.</p>
+            <a href="{% url 'signup' %}" class="btn-primary-3legant px-4 py-3">CREATE AN ACCOUNT <i class="bi bi-arrow-right"></i></a>
+        </section>
+    </div>
 </div>
+{% endblock content %}
 
 {% block extra_scripts %}
 <script>
@@ -277,6 +299,9 @@ document.addEventListener("DOMContentLoaded", function () {
                         btn.classList.replace("btn-success", "btn-primary-3legant");
                         btn.disabled = false;
                     }, 2000);
+                } else {
+                    btn.innerHTML = originalContent;
+                    btn.disabled = false;
                 }
             })
             .catch(() => {
@@ -287,4 +312,3 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 {% endblock extra_scripts %}
-{% endblock content %}

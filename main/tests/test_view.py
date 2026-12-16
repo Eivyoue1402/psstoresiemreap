@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal
 
 from django.test import TestCase
@@ -19,12 +20,34 @@ class TestPublicPages(TestCase):
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'home.html')
-        self.assertContains(response, 'BookTime')
+        self.assertContains(response, 'PS STORE')
+        self.assertContains(response, 'images/ps-store-logo.png')
+        self.assertContains(response, reverse("products", kwargs={"tag": "plushies"}))
+
+    def test_store_categories_appear_in_requested_order(self):
+        expected_categories = [
+            "Plushies",
+            "Accessories",
+            "Keychains",
+            "Stationery",
+            "Gifts",
+            "Blind Box",
+            "Wallet",
+            "Other Cute Items",
+        ]
+
+        for url in (reverse("home"), reverse("products-all")):
+            response = self.client.get(url)
+            self.assertEqual(
+                list(response.context["tags"].values_list("name", flat=True)),
+                expected_categories,
+            )
+
     def test_about_us_page_works(self):
         response = self.client.get(reverse("aboutUs"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'aboutUs.html')
-        self.assertContains(response, 'BookTime')
+        self.assertContains(response, 'PS STORE')
 
     def test_contact_page_works(self):
         response = self.client.get(reverse("contact"))
@@ -38,7 +61,7 @@ class TestPublicPages(TestCase):
             {"name": "Reader", "message": "Hello BookTime"},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Your message has been sent.")
+        self.assertContains(response, "Your message has been sent successfully.")
         self.assertEqual(len(mail.outbox), 1)
 
     def test_signup_page_creates_and_logs_in_user(self):
@@ -65,6 +88,25 @@ class TestPublicPages(TestCase):
         )
         self.assertIn("_auth_user_id", self.client.session)
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_signup_preserves_get_next_and_invalid_signup_renders_errors(self):
+        next_url = reverse("address_select")
+        response = self.client.get(reverse("signup"), {"next": next_url})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'name="next" value="{next_url}"')
+
+        invalid = self.client.post(
+            reverse("signup"),
+            {
+                "email": "not-an-email",
+                "password1": "short",
+                "password2": "different",
+                "next": next_url,
+            },
+        )
+        self.assertEqual(invalid.status_code, 200)
+        self.assertTemplateUsed(invalid, "signup.html")
+        self.assertContains(invalid, "Enter a valid email address")
 
     def test_invalid_signup_returns_to_same_page_with_errors(self):
         response = self.client.post(
@@ -218,6 +260,48 @@ from main import forms, models
 
 
 class TestProductsPage(TestCase):
+    def test_products_page_searches_name_and_description(self):
+        matching = models.Product.objects.create(
+            name="Cat Plush Toy",
+            slug="cat-plush-toy",
+            description="A soft little plush for your desk.",
+            price=Decimal("10.00"),
+        )
+        models.Product.objects.create(
+            name="Star Notebook",
+            slug="star-notebook",
+            description="Cute stationery for notes.",
+            price=Decimal("5.00"),
+        )
+
+        response = self.client.get(reverse("products-all"), {"q": "plush"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["object_list"]), [matching])
+
+    def test_empty_search_shows_zero_product_count(self):
+        response = self.client.get(reverse("products-all"), {"q": "not-a-match"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Showing 0 products")
+
+    def test_search_pagination_preserves_query_and_inactive_tag_404(self):
+        for i in range(6):
+            models.Product.objects.create(
+                name=f"Plush Friend {i}",
+                slug=f"plush-friend-{i}",
+                description="Soft plush",
+                price=Decimal("9.00"),
+            )
+        models.ProductTag.objects.create(name="Hidden", slug="hidden", active=False)
+
+        response = self.client.get(reverse("products-all"), {"q": "Plush"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "?q=Plush&page=2")
+
+        inactive_tag_resp = self.client.get(reverse("products", kwargs={"tag": "hidden"}))
+        self.assertEqual(inactive_tag_resp.status_code, 404)
+
     def test_products_page_returns_active(self):
         models.Product.objects.create(
             name="The cathedral and the bazaar",
@@ -226,7 +310,7 @@ class TestProductsPage(TestCase):
         )
         response = self.client.get(reverse("products", kwargs={"tag": "all"}))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "BookTime")
+        self.assertContains(response, "PS STORE")
         product_list = models.Product.objects.active().order_by("name")
         self.assertEqual(
             list(response.context["object_list"]),
@@ -247,7 +331,7 @@ class TestProductsPage(TestCase):
         )
         response = self.client.get(reverse("products", kwargs={"tag": "opensource"}))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "BookTime")
+        self.assertContains(response, "PS STORE")
         product_list = (
             models.Product.objects.active()
             .filter(tags__slug="opensource")
@@ -259,23 +343,26 @@ class TestProductsPage(TestCase):
         )
         
 class TestAccountPages(TestCase):
-    def test_authenticated_user_sees_signup_and_login_buttons_without_logout(self):
+    def test_authenticated_user_sees_account_and_logout_without_login_signup(self):
         user = get_user_model().objects.create_user(
             email="signed-in@example.com",
             password="A-strong-password-123!",
         )
         self.client.force_login(user)
 
-        response = self.client.get(reverse("home"))
-        self.assertContains(response, reverse("signup"))
-        self.assertContains(response, reverse("login"))
-        self.assertNotContains(response, "Log out")
+        response = self.client.get(reverse("aboutUs"))
+        self.assertContains(response, user.email)
+        self.assertContains(response, reverse("address_list"))
+        self.assertContains(response, reverse("wishlist"))
+        self.assertContains(response, reverse("logout"))
+        self.assertNotContains(response, reverse("signup"))
+        self.assertNotContains(response, reverse("login"))
 
     def test_user_signup_page_loads_correctly(self):
         response = self.client.get(reverse("signup"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "signup.html")
-        self.assertContains(response, "BookTime")
+        self.assertContains(response, "PS STORE")
         self.assertIsInstance(
         response.context["form"], forms.UserCreationForm
         )
@@ -345,8 +432,154 @@ class TestAccountPages(TestCase):
         response = self.client.post(reverse("address_create"), post_data)
         self.assertRedirects(response, reverse("address_list"))
         self.assertTrue(models.Address.objects.filter(user=user1).exists())
+
+    def test_address_create_form_handles_optional_next_parameter(self):
+        user = models.User.objects.create_user(
+            "address@example.com", "pw432joij"
+        )
+        self.client.force_login(user)
+        url = reverse("address_create")
+        next_url = reverse("address_select")
+
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["next_url"], "")
+
+        response = self.client.get(url, {"next": next_url})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["next_url"], next_url)
+
+        response = self.client.post(url, {"next": next_url})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["next_url"], next_url)
             
 class TestBasketViews(TestCase):
+    def test_cart_scripts_render_once(self):
+        response = self.client.get(reverse("home"))
+        self.assertEqual(
+            response.content.count(b'document.querySelectorAll(".product-quick-add")'),
+            1,
+        )
+
+        response = self.client.get(reverse("products-all"))
+        self.assertEqual(
+            response.content.count(b'document.querySelectorAll(".product-quick-add")'),
+            1,
+        )
+
+        product = Product.objects.create(
+            name="Cart test product",
+            slug="cart-test-product",
+            price=Decimal("3.00"),
+        )
+        response = self.client.get(reverse("product", args=[product.slug]))
+        self.assertEqual(
+            response.content.count(b'const form = document.getElementById("addToCartForm");'),
+            1,
+        )
+
+        response = self.client.get(reverse("basket"))
+        self.assertEqual(response.content.count(b"function updateCartViaApi"), 1)
+
+    def test_ajax_add_and_remove_cart_line(self):
+        product = Product.objects.create(
+            name="Cart test product",
+            slug="cart-test-product",
+            price=Decimal("3.00"),
+        )
+
+        add_response = self.client.post(
+            reverse("add_to_basket"),
+            {"product_id": product.id},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+            HTTP_ACCEPT="application/json",
+        )
+
+        self.assertEqual(add_response.status_code, 200)
+        self.assertEqual(add_response.json()["basket_count"], 1)
+        line = models.BasketLine.objects.get(product=product)
+
+        remove_response = self.client.post(
+            reverse("cart_update"),
+            json.dumps({"line_id": line.id, "action": "delete"}),
+            content_type="application/json",
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(remove_response.status_code, 200)
+        self.assertEqual(remove_response.json()["status"], "success")
+        self.assertTrue(remove_response.json()["is_empty"])
+        self.assertFalse(models.BasketLine.objects.filter(pk=line.id).exists())
+
+    def test_basket_api_handles_empty_or_invalid_inputs_without_500(self):
+        empty_add = self.client.post(
+            reverse("add_to_basket"),
+            {},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+            HTTP_ACCEPT="application/json",
+        )
+        self.assertEqual(empty_add.status_code, 400)
+
+        bad_add = self.client.post(
+            reverse("add_to_basket"),
+            {"product_id": "abc"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+            HTTP_ACCEPT="application/json",
+        )
+        self.assertEqual(bad_add.status_code, 400)
+
+        product = Product.objects.create(
+            name="Valid item", slug="valid-item", price=Decimal("5.00")
+        )
+        self.client.post(reverse("add_to_basket"), {"product_id": product.id})
+
+        empty_update = self.client.post(reverse("cart_update"), {})
+        self.assertEqual(empty_update.status_code, 404)
+
+        bad_id_update = self.client.post(
+            reverse("cart_update"),
+            json.dumps({"line_id": "not-a-number", "action": "plus"}),
+            content_type="application/json",
+        )
+        self.assertEqual(bad_id_update.status_code, 400)
+
+        bad_qty_update = self.client.post(
+            reverse("cart_update"),
+            json.dumps({"product_id": product.id, "quantity": ["invalid"]}),
+            content_type="application/json",
+        )
+        self.assertEqual(bad_qty_update.status_code, 400)
+
+    def test_basket_merges_on_login_and_creates_order(self):
+        user = models.User.objects.create_user("buyer@example.com", "pw432joij")
+        p1 = Product.objects.create(name="P1", slug="p1", price=Decimal("4.00"))
+        p2 = Product.objects.create(name="P2", slug="p2", price=Decimal("6.00"))
+
+        existing_basket = models.Basket.objects.create(user=user)
+        models.BasketLine.objects.create(basket=existing_basket, product=p1, quantity=1)
+
+        # Guest adds p1 and p2
+        self.client.post(reverse("add_to_basket"), {"product_id": p1.id, "quantity": 2})
+        self.client.post(reverse("add_to_basket"), {"product_id": p2.id, "quantity": 1})
+
+        self.client.force_login(user)
+        self.client.get(reverse("basket"))
+        existing_basket.refresh_from_db()
+        self.assertEqual(existing_basket.count(), 4)
+
+        address = models.Address.objects.create(
+            user=user,
+            name="Buyer",
+            address1="123 Main St",
+            zip_code="12000",
+            city="Siem Reap",
+            country="cam",
+        )
+        order = existing_basket.create_order(address, address)
+        self.assertEqual(order.lines.count(), 4)
+        existing_basket.refresh_from_db()
+        self.assertEqual(existing_basket.status, models.Basket.SUBMITTED)
+
     def test_add_to_basket_loggedin_works(self):
         user1 = models.User.objects.create_user("user1@a.com", "pw432joij")
         cb = models.Product.objects.create(

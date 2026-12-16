@@ -4,81 +4,123 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}3legant. BookTime | E-Commerce Store{% endblock %}</title>
+    <title>{% block title %}PS STORE | E-Commerce Store{% endblock %}</title>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 
     <!-- Bootstrap 5 & Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-    <!-- 3legant Custom Theme Styles -->
-    <link rel="stylesheet" href="{% static 'CSS/3legant.css' %}">
+    <!-- Store theme styles -->
+    <link rel="stylesheet" href="{% static 'CSS/3legant.css' %}?v=11">
     <link rel="stylesheet" href="{% static 'CSS/plusminusnumber.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
 <body>
-    <!-- Announcement Bar -->
-    <div class="announcement-bar d-flex justify-content-center align-items-center">
-        <span><i class="bi bi-ticket-perforated me-2"></i>30% off storewide — Limited time!</span>
-        <a href="{% url 'products-all' %}" class="ms-2">Shop Now <i class="bi bi-arrow-right"></i></a>
+    <!-- Top Periwinkle Ribbon -->
+    <div class="announcement-bar d-flex justify-content-center align-items-center flex-wrap gap-2">
+        <span><i class="bi bi-stars me-1" aria-hidden="true"></i>PSST! CUTE FINDS, PLUSHIES &amp; SWEET GIFTS DELIVERED</span>
+        <a href="{% url 'products-all' %}">SHOP CANDY-SWEET FINDS <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
     </div>
 
-    <!-- Header / Navbar -->
+    <!-- Blush Pink Symmetrical Header / Navbar -->
     <header class="site-header">
-        <nav class="navbar navbar-expand-lg py-3">
+        <nav class="navbar navbar-expand-xl py-2">
             <div class="container">
-                <a class="navbar-brand" href="/">3legant<span>.</span> <span class="visually-hidden">BookTime</span></a>
+                <a class="navbar-brand d-flex align-items-center gap-2 d-xl-none p-0" href="/">
+                    <img class="navbar-brand-logo" src="{% static 'images/ps-store-logo.png' %}" alt="PS STORE home">
+                    <span class="navbar-wordmark">ps store</span>
+                </a>
 
                 <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="collapse navbar-collapse justify-content-center" id="navbarContent">
-                    <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
-                        <li class="nav-item">
-                            <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if '/products/' in request.path %}active{% endif %}" href="{% url 'products-all' %}">Shop</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if request.path == '/aboutUs/' %}active{% endif %}" href="{% url 'aboutUs' %}">About Us</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if request.path == '/contact/' %}active{% endif %}" href="{% url 'contact' %}">Contact Us</a>
-                        </li>
-                    </ul>
+                <div class="collapse navbar-collapse" id="navbarContent">
+                    <div class="nectar-nav-shell w-100">
+                        <!-- Left Links -->
+                        <ul class="navbar-nav nectar-nav-group mb-2 mb-xl-0">
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">HOME</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if '/products/' in request.path %}active{% endif %}" href="{% url 'products-all' %}">SHOP</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'home' %}#categories">CATEGORIES</a>
+                            </li>
+                        </ul>
 
-                    <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
-                        <!-- User Dropdown -->
-                        <div class="dropdown">
-                            <button class="header-action-icon bg-transparent border-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Account">
-                                <i class="bi bi-person fs-5"></i>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-2">
-                                {% if user.is_authenticated %}
-                                    <li class="px-3 py-1 text-muted small"><i class="bi bi-check-circle-fill text-success me-1"></i> {{ user.email }}</li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item py-2" href="{% url 'address_list' %}"><i class="bi bi-geo-alt me-2"></i>My Addresses</a></li>
-                                    <li><a class="dropdown-item py-2 text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
-                                {% else %}
-                                    <li><a class="dropdown-item py-2" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-2"></i>Log in</a></li>
-                                    <li><a class="dropdown-item py-2" href="{% url 'signup' %}"><i class="bi bi-person-plus me-2"></i>Sign up</a></li>
-                                {% endif %}
-                            </ul>
-                        </div>
-
-                        <!-- Basket -->
-                        <a href="{% url 'basket' %}" class="header-action-icon text-decoration-none" title="Basket">
-                            <i class="bi bi-bag fs-5"></i>
-                            {% if request.basket and request.basket.count > 0 %}
-                                <span class="badge-counter">{{ request.basket.count }}</span>
-                            {% endif %}
+                        <!-- Center Brand Lockup -->
+                        <a class="navbar-brand nectar-center-brand d-none d-xl-inline-flex align-items-center gap-2 p-0" href="/">
+                            <img class="navbar-brand-logo" src="{% static 'images/ps-store-logo.png' %}" alt="PS STORE home">
+                            <span class="navbar-wordmark">ps store</span>
                         </a>
+
+                        <!-- Right Links & Actions -->
+                        <div class="nectar-nav-right d-flex flex-column flex-xl-row align-items-xl-center gap-2 gap-xl-3">
+                            <ul class="navbar-nav nectar-nav-group mb-2 mb-xl-0">
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.path == '/aboutUs/' %}active{% endif %}" href="{% url 'aboutUs' %}">ABOUT US</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link {% if request.path == '/contact/' %}active{% endif %}" href="{% url 'contact' %}">CONTACT</a>
+                                </li>
+                            </ul>
+
+                            <form class="nav-search d-flex my-1 my-xl-0" action="{% url 'products-all' %}" method="get" role="search">
+                                <label class="visually-hidden" for="store-search">Search products</label>
+                                <input id="store-search" class="form-control form-control-sm" type="search" name="q" value="{{ request.GET.q }}" placeholder="Search cute finds">
+                                <button class="btn btn-sm" type="submit" aria-label="Search">
+                                    <i class="bi bi-search" aria-hidden="true"></i>
+                                </button>
+                            </form>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <!-- User Dropdown -->
+                                <div class="dropdown">
+                                    <button class="header-action-icon bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Account">
+                                        <i class="bi bi-person fs-5"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm py-2">
+                                        {% if user.is_authenticated %}
+                                            <li class="px-3 py-1 text-muted small"><i class="bi bi-check-circle-fill text-success me-1"></i> {{ user.email }}</li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item py-2" href="{% url 'address_list' %}"><i class="bi bi-geo-alt me-2"></i>My Addresses</a></li>
+                                            <li><a class="dropdown-item py-2" href="{% url 'wishlist' %}"><i class="bi bi-heart me-2"></i>My Wishlist</a></li>
+                                            <li>
+                                                <form method="post" action="{% url 'logout' %}" class="m-0">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="dropdown-item py-2 text-danger">
+                                                        <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        {% else %}
+                                            <li><a class="dropdown-item py-2" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-2"></i>Log in</a></li>
+                                            <li><a class="dropdown-item py-2" href="{% url 'signup' %}"><i class="bi bi-person-plus me-2"></i>Sign up</a></li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+
+                                <!-- Wishlist -->
+                                <a href="{% url 'wishlist' %}" class="header-action-icon text-decoration-none" title="Wishlist" aria-label="Wishlist">
+                                    <i class="bi bi-heart fs-5"></i>
+                                </a>
+
+                                <!-- Basket -->
+                                <a href="{% url 'basket' %}" class="header-action-icon text-decoration-none" title="Basket">
+                                    <i class="bi bi-bag fs-5"></i>
+                                    {% if request.basket and request.basket.count > 0 %}
+                                        <span class="badge-counter">{{ request.basket.count }}</span>
+                                    {% endif %}
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -103,33 +145,59 @@
         {% endblock content %}
     </main>
 
-    <!-- Footer -->
+    <!-- Checkered Divider before Footer -->
+    <div class="checkerboard-divider" aria-hidden="true"></div>
+
+    <!-- Deep Burgundy Editorial Footer -->
     <footer class="site-footer">
         <div class="container">
-            <div class="row align-items-center mb-5 gy-4">
-                <div class="col-md-6 d-flex align-items-center flex-wrap">
-                    <a href="/" class="footer-logo text-decoration-none">3legant<span class="text-white-50">.</span></a>
-                    <span class="footer-tagline">More than just a store. Everyday living elevated.</span>
+            <div class="row gy-4 align-items-start pb-4">
+                <div class="col-lg-5">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <a href="/" class="footer-logo text-decoration-none">
+                            <img src="{% static 'images/ps-store-logo.png' %}" alt="PS STORE home">
+                        </a>
+                        <p class="footer-tagline mb-0">Cute finds, plushies &amp; sweet gifts, delivered with joy every day.</p>
+                    </div>
+                    <div class="footer-socials d-flex gap-3 fs-5 mt-3">
+                        <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                        <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                        <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+                        <a href="#" aria-label="X"><i class="bi bi-twitter-x"></i></a>
+                    </div>
                 </div>
-                <div class="col-md-6 text-md-end footer-nav">
-                    <a href="/">Home</a>
-                    <a href="{% url 'products-all' %}">Shop</a>
-                    <a href="{% url 'aboutUs' %}">About Us</a>
-                    <a href="{% url 'contact' %}">Contact</a>
+
+                <div class="col-6 col-lg-3">
+                    <h4 class="footer-col-title">Say Hello</h4>
+                    <ul class="list-unstyled footer-info-list mb-0">
+                        <li>PS STORE Boutique</li>
+                        <li><a href="{% url 'contact' %}">Send us a message</a></li>
+                        <li>Mon–Fri · 9am–6pm</li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-lg-4">
+                    <h4 class="footer-col-title">Explore</h4>
+                    <div class="footer-nav d-flex flex-wrap gap-x-4 gap-y-2">
+                        <a href="/">Home</a>
+                        <a href="{% url 'products-all' %}">Shop</a>
+                        <a href="{% url 'home' %}#categories">Categories</a>
+                        <a href="{% url 'aboutUs' %}">About Us</a>
+                        <a href="{% url 'contact' %}">Contact</a>
+                        <a href="{% url 'wishlist' %}">Wishlist</a>
+                        <a href="{% url 'basket' %}">Basket</a>
+                    </div>
                 </div>
             </div>
 
+            <!-- Giant Pastel Pink Edge-to-Edge Wordmark -->
+            <div class="footer-giant-wordmark" aria-hidden="true">ps store</div>
+
             <div class="footer-bottom d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
-                <div class="d-flex flex-wrap gap-4 align-items-center">
-                    <div>Copyright &copy; 2026 3legant. All rights reserved</div>
+                <div>&copy; 2026 PS STORE. ALL RIGHTS RESERVED.</div>
+                <div class="d-flex flex-wrap gap-4">
                     <a href="#">Privacy Policy</a>
                     <a href="#">Terms of Use</a>
-                </div>
-                <div class="d-flex gap-3 fs-5">
-                    <a href="#" class="text-white-50"><i class="bi bi-instagram"></i></a>
-                    <a href="#" class="text-white-50"><i class="bi bi-facebook"></i></a>
-                    <a href="#" class="text-white-50"><i class="bi bi-youtube"></i></a>
-                    <a href="#" class="text-white-50"><i class="bi bi-twitter-x"></i></a>
                 </div>
             </div>
         </div>

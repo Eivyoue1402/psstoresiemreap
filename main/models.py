@@ -145,6 +145,10 @@ class Basket(models.Model):
         return sum(line.line_total for line in self.basketline_set.all())
 
     def create_order(self, billing_address, shipping_address):
+        if not self.user:
+            raise ValueError("Cannot create an order without a user")
+        if self.status != self.OPEN:
+            raise ValueError("Cannot create an order from a submitted basket")
         if self.is_empty():
             raise ValueError("Cannot create an order from an empty basket")
 
@@ -184,9 +188,40 @@ class BasketLine(models.Model):
     quantity = models.PositiveIntegerField(
         default=1, validators=[MinValueValidator(1)])
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("basket", "product"),
+                name="uniq_basket_product_line",
+            ),
+        ]
+
     @property
     def line_total(self):
         return self.product.price * self.quantity
+
+
+class WishlistItem(models.Model):
+    user = models.ForeignKey(
+        "User", on_delete=models.CASCADE, related_name="wishlist_items"
+    )
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="wishlist_entries"
+    )
+    date_added = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("user", "product"),
+                name="uniq_user_product_wishlist",
+            ),
+        ]
+        ordering = ("-date_added",)
+
+    def __str__(self):
+        return f"{self.user} - {self.product}"
+
 
 class Order(models.Model):
         NEW = 10
@@ -233,42 +268,3 @@ class OrderLine(models.Model):
     on_delete=models.PROTECT
     )
     status = models.IntegerField(choices=STATUSES, default=NEW)
-
-def test_create_order_works():
-    p1 = Product.objects.create(
-        name="The cathedral and the bazaar",
-        price=Decimal("10.00"),
-        slug="cathedral-bazaar",
-    )
-    p2 = Product.objects.create(
-        name="Pride and Prejudice",
-        price=Decimal("2.00"),
-        slug="pride-and-prejudice",
-    )
-    user1 = User.objects.create_user("user1@example.com", "pw432joij")
-    billing = Address.objects.create(
-        user=user1,
-        name="John Kimball",
-        address1="127 Strudel road",
-        zip_code="SW1A 1AA",
-        city="London",
-        country="uk",
-    )
-    shipping = Address.objects.create(
-        user=user1,
-        name="John Kimball",
-        address1="123 Deacon road",
-        zip_code="SW1A 2AA",
-        city="London",
-        country="uk",
-    )
-    basket = Basket.objects.create(user=user1)
-    BasketLine.objects.create(basket=basket, product=p1)
-    BasketLine.objects.create(basket=basket, product=p2)
-
-    order = basket.create_order(billing, shipping)
-
-    assert order.lines.count() == 2
-    lines = order.lines.all()
-    assert lines[0].product == p1
-    assert lines[1].product == p2

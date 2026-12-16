@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}3legant. | {{ product.name }}{% endblock %}
+{% block title %}PS STORE | {{ product.name }}{% endblock %}
 
 {% block content %}
 <div class="container my-5">
@@ -15,7 +15,7 @@
     </nav>
 
     <!-- Product Detail Split -->
-    <div class="row g-5 align-items-start product-detail-hero">
+    <div class="row g-4 align-items-start product-detail-hero">
         <!-- Left: Image Gallery -->
         <div class="col-lg-6">
             <div class="detail-img-box mb-3 shadow-sm">
@@ -24,7 +24,7 @@
                         <img id="mainProductImage" src="{{ first_img.image.url }}" alt="{{ product.name }}" class="img-fluid rounded">
                     {% else %}
                         <div class="py-5 text-muted text-center" style="min-height: 400px; display: flex; align-items: center; justify-content: center;">
-                            <i class="bi bi-book display-1 opacity-25"></i>
+                            <i class="bi bi-gift display-1 opacity-25"></i>
                         </div>
                     {% endif %}
                 {% endwith %}
@@ -80,34 +80,40 @@
 
             <!-- Actions -->
             {% if product.in_stock %}
-            <form method="post" action="{% url 'add_to_basket' %}" class="d-flex flex-column flex-sm-row align-items-stretch gap-3 mb-4" id="addToCartForm">
-                {% csrf_token %}
-                <input type="hidden" name="product_id" value="{{ product.id }}">
+            <div class="product-detail-actions mb-4">
+                <form method="post" action="{% url 'add_to_basket' %}" class="d-flex flex-column flex-sm-row align-items-stretch gap-3" id="addToCartForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="product_id" value="{{ product.id }}">
 
-                <!-- Quantity Stepper -->
-                <div class="qty-stepper d-inline-flex align-items-center justify-content-between border rounded px-2" style="height: 52px; min-width: 130px; background-color: #F3F5F7;">
-                    <button type="button" class="qty-btn" id="btnMinus" aria-label="Decrease quantity">
-                        <i class="bi bi-dash fs-5"></i>
+                    <div class="qty-stepper d-inline-flex align-items-center justify-content-between border rounded px-2" style="height: 52px; min-width: 130px;">
+                        <button type="button" class="qty-btn" id="btnMinus" aria-label="Decrease quantity">
+                            <i class="bi bi-dash fs-5"></i>
+                        </button>
+                        <input type="number" name="quantity" id="productQty" value="1" min="1" max="99" class="qty-input text-center fw-bold border-0 bg-transparent" style="width: 45px;">
+                        <button type="button" class="qty-btn" id="btnPlus" aria-label="Increase quantity">
+                            <i class="bi bi-plus fs-5"></i>
+                        </button>
+                    </div>
+
+                    <button type="submit" class="btn-primary-3legant flex-grow-1 py-3" id="btnAddToCart">
+                        <i class="bi bi-bag-plus me-2"></i> Add to Cart
                     </button>
-                    <input type="number" name="quantity" id="productQty" value="1" min="1" max="99" class="qty-input text-center fw-bold border-0 bg-transparent" style="width: 45px;">
-                    <button type="button" class="qty-btn" id="btnPlus" aria-label="Increase quantity">
-                        <i class="bi bi-plus fs-5"></i>
-                    </button>
+                </form>
+                <div class="product-detail-wishlist">
+                    {% include "main/_wishlist_button.html" %}
                 </div>
-
-                <button type="submit" class="btn-primary-3legant flex-grow-1 py-3" id="btnAddToCart">
-                    <i class="bi bi-bag-plus me-2"></i> Add to Cart
-                </button>
-                <button type="button" class="btn-outline-3legant py-3 px-4" title="Save to wishlist">
-                    <i class="bi bi-heart"></i>
-                </button>
-            </form>
+            </div>
             <div id="cartFeedback" class="alert alert-success d-none py-2 small" role="alert">
                 <i class="bi bi-check-circle-fill me-1"></i> Added to your cart! <a href="{% url 'basket' %}" class="alert-link text-decoration-underline ms-2">View Cart &rarr;</a>
             </div>
             {% else %}
-            <div class="alert alert-secondary py-3">
-                <i class="bi bi-exclamation-circle me-2"></i> This product is currently sold out.
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="alert alert-secondary py-3 mb-0 flex-grow-1">
+                    <i class="bi bi-exclamation-circle me-2"></i> This product is currently sold out.
+                </div>
+                <div class="product-detail-wishlist">
+                    {% include "main/_wishlist_button.html" %}
+                </div>
             </div>
             {% endif %}
 
@@ -178,6 +184,7 @@
         </div>
     </div>
 </div>
+{% endblock content %}
 
 {% block extra_scripts %}
 <script>
@@ -256,4 +263,3 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 {% endblock extra_scripts %}
-{% endblock content %}

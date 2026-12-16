@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}PS STORE | My Wishlist{% endblock %}
+
+{% block content %}
+<div class="container my-5 wishlist-page">
+    <header class="wishlist-page-header mb-4">
+        <span class="home-eyebrow"><i class="bi bi-heart-fill" aria-hidden="true"></i> Saved for later</span>
+        <h1>My wishlist</h1>
+        <p class="text-secondary mb-0">Your favourite little finds, all in one place.</p>
+    </header>
+
+    {% if wishlist_products %}
+    <div class="row g-4 mb-5">
+        {% for product in wishlist_products %}
+        <div class="col-6 col-md-4 col-xl-3">
+            <article class="product-card">
+                <div class="product-image-wrapper">
+                    <span class="badge-tag">{% if product.in_stock %}In stock{% else %}Out of stock{% endif %}</span>
+                    <div class="product-wishlist">
+                        {% include "main/_wishlist_button.html" %}
+                    </div>
+                    <a href="{% url 'product' product.slug %}" class="product-image-link" aria-label="View {{ product.name }}">
+                        {% with img=product.productimage_set.first %}
+                            {% if img and img.thumbnail %}
+                                <img src="{{ img.thumbnail.url }}" alt="{{ product.name }}">
+                            {% elif img and img.image %}
+                                <img src="{{ img.image.url }}" alt="{{ product.name }}">
+                            {% else %}
+                                <span class="product-image-placeholder"><i class="bi bi-gift" aria-hidden="true"></i></span>
+                            {% endif %}
+                        {% endwith %}
+                    </a>
+                </div>
+                <div class="product-content">
+                    <h2 class="product-title"><a href="{% url 'product' product.slug %}">{{ product.name }}</a></h2>
+                    <div class="product-card-bottom">
+                        <span class="product-price">${{ product.price }}</span>
+                        <a href="{% url 'product' product.slug %}" class="product-view-link" aria-label="View {{ product.name }}">
+                            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="wishlist-empty">
+        <span class="wishlist-empty-icon"><i class="bi bi-heart" aria-hidden="true"></i></span>
+        <h2>Your wishlist is waiting for a favourite</h2>
+        <p class="text-secondary">Save something lovely and it will appear here.</p>
+        <a href="{% url 'products-all' %}" class="btn-primary-3legant">Explore products</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock content %}

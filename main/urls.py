@@ -46,6 +46,12 @@ urlpatterns = [
         name="address_delete",
     ),
     path("add_to_basket/", views.add_to_basket, name="add_to_basket"),
+    path("wishlist/", views.wishlist, name="wishlist"),
+    path(
+        "wishlist/toggle/<slug:slug>/",
+        views.toggle_wishlist,
+        name="wishlist_toggle",
+    ),
     path("api/cart/update/", views.update_basket_line, name="cart_update"),
     path('basket/', views.manage_basket, name="basket"),
     path("order/done/", views.OrderDoneView.as_view(), name="checkout_done"),

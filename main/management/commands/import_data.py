@@ -10,7 +10,7 @@ from main import models
 
 
 class Command(BaseCommand):
-    help = "Import products in BookTime"
+    help = "Import products for PS STORE"
 
     def add_arguments(self, parser):
         parser.add_argument("csvfile", type=str)
@@ -32,9 +32,12 @@ class Command(BaseCommand):
                 product_name = row["name"]
                 product, created = models.Product.objects.get_or_create(
                     name=product_name,
-                    price=row["price"],
-                    defaults={"slug": slugify(product_name)},
+                    defaults={
+                        "price": row["price"],
+                        "slug": slugify(product_name),
+                    },
                 )
+                product.price = row["price"]
                 product.description = row["description"]
                 product.slug = slugify(product_name)
                 product.save()

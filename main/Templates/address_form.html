@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}3legant. | Address Form{% endblock %}
+{% block title %}PS STORE | Address Form{% endblock %}
 
 {% block content %}
 <div class="container my-5">
@@ -13,7 +13,7 @@
 
                 <form method="POST">
                     {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.GET.next|default:request.POST.next }}">
+                    <input type="hidden" name="next" value="{{ next_url|default:'' }}">
                     
                     {% for field in form %}
                     <div class="mb-3">

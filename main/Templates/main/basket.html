@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}3legant. | Shopping Cart{% endblock %}
+{% block title %}PS STORE | Shopping Cart{% endblock %}
 
 {% block content %}
 <div class="container my-5" id="cartContainer">
@@ -59,7 +59,7 @@
                                                     <img src="{{ img.image.url }}" alt="{{ item.product.name }}" class="w-100 h-100 object-fit-cover">
                                                 {% else %}
                                                     <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted">
-                                                        <i class="bi bi-book"></i>
+                                                        <i class="bi bi-gift"></i>
                                                     </div>
                                                 {% endif %}
                                             {% endwith %}
@@ -78,7 +78,7 @@
                                     <div class="input-group quantity-input-group" style="max-width: 8.5rem;">
                                         <button type="button" class="btn btn-outline-secondary btn-cart-qty-minus" data-line-id="{{ item.id }}" aria-label="Decrease quantity">-</button>
                                         <input type="number" name="{{ form.quantity.html_name }}" id="{{ form.quantity.id_for_label }}"
-                                               value="{{ form.quantity.value|default:item.quantity }}" min="1"
+                                               value="{% if form.quantity.value is not None %}{{ form.quantity.value }}{% else %}{{ item.quantity }}{% endif %}" min="1"
                                                class="form-control text-center cart-qty-input fw-bold" data-line-id="{{ item.id }}">
                                         <button type="button" class="btn btn-outline-secondary btn-cart-qty-plus" data-line-id="{{ item.id }}" aria-label="Increase quantity">+</button>
                                     </div>
@@ -167,6 +167,7 @@
     </div>
     {% endif %}
 </div>
+{% endblock content %}
 
 {% block extra_scripts %}
 <script>
@@ -279,7 +280,8 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!isNaN(val) && val >= 1) {
                 updateCartViaApi(lineId, null, val);
             } else {
-                updateCartViaApi(lineId, "delete");
+                this.value = 1;
+                updateCartViaApi(lineId, null, 1);
             }
         });
     });
@@ -296,4 +298,3 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 {% endblock extra_scripts %}
-{% endblock content %}

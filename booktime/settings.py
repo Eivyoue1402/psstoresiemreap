@@ -11,22 +11,62 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import socket
+import sys
+import urllib.parse
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load local environment variables from .env.local / .env when running CLI commands locally
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(BASE_DIR / ".env.local")
+    load_dotenv(BASE_DIR / ".env")
+except ImportError:
+    pass
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-+@aocp$0h*mgg^e-dx0f&j!dr9namko6s3(_bg(z#g%pamb(ut'
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-+@aocp$0h*mgg^e-dx0f&j!dr9namko6s3(_bg(z#g%pamb(ut",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get(
+    "DJANGO_DEBUG",
+    "False" if os.environ.get("VERCEL") else "True",
+).lower() in ("1", "true", "yes")
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
+if not ALLOWED_HOSTS and (os.environ.get("VERCEL") or not DEBUG):
+    ALLOWED_HOSTS = [".vercel.app", "localhost", "127.0.0.1"]
+for vercel_host in (
+    os.environ.get("VERCEL_URL"),
+    os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"),
+):
+    if vercel_host and vercel_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(vercel_host)
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS", "https://*.vercel.app"
+    ).split(",")
+    if origin.strip()
+]
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 # Application definition
@@ -38,11 +78,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.forms',
     'main.apps.MainConfig',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -57,7 +99,7 @@ ROOT_URLCONF = 'booktime.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'main' / 'Templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -69,13 +111,13 @@ TEMPLATES = [
     },
 ]
 
+FORM_RENDERER = 'django.forms.renderers.TemplatesSetting'
+
 WSGI_APPLICATION = 'booktime.wsgi.application'
 
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-
-import socket
 
 def is_postgres_running(host='localhost', port=5432):
     try:
@@ -84,7 +126,35 @@ def is_postgres_running(host='localhost', port=5432):
     except OSError:
         return False
 
-if is_postgres_running() and os.environ.get("USE_SQLITE") != "1":
+
+database_url = (
+    os.environ.get("DATABASE_URL")
+    or os.environ.get("POSTGRES_URL")
+    or os.environ.get("NEON_DATABASE_URL")
+)
+
+if database_url and os.environ.get("USE_SQLITE") != "1" and "test" not in sys.argv:
+    parsed_db = urllib.parse.urlparse(database_url)
+    query_params = urllib.parse.parse_qs(parsed_db.query)
+    db_options = {}
+    if "sslmode" in query_params:
+        db_options["sslmode"] = query_params["sslmode"][0]
+    elif parsed_db.hostname and parsed_db.hostname not in ("localhost", "127.0.0.1"):
+        db_options["sslmode"] = "require"
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": urllib.parse.unquote(parsed_db.path.lstrip("/")),
+            "USER": urllib.parse.unquote(parsed_db.username or ""),
+            "PASSWORD": urllib.parse.unquote(parsed_db.password or ""),
+            "HOST": parsed_db.hostname or "localhost",
+            "PORT": str(parsed_db.port or 5432),
+            "CONN_MAX_AGE": 0 if os.environ.get("VERCEL") else 600,
+            "OPTIONS": db_options,
+        }
+    }
+elif is_postgres_running() and os.environ.get("USE_SQLITE") != "1" and "test" not in sys.argv:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -138,7 +208,9 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+WHITENOISE_USE_FINDERS = True
 
 
 # Email
@@ -154,13 +226,15 @@ EMAIL_HOST_PASSWORD = 'password'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 
+if os.environ.get("VERCEL") and os.environ.get("BLOB_READ_WRITE_TOKEN"):
+    STORAGES = {
+        "default": {
+            "BACKEND": "booktime.storage.VercelBlobStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
+
 AUTH_USER_MODEL = 'main.User'
-MIDDLEWARE = [
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'main.middlewares.basket_middleware',
-]
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
